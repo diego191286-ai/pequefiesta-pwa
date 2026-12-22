@@ -697,6 +697,18 @@
         btn.addEventListener('click', () => openGuestSheet(btn.dataset.gedit));
       });
 
+      root.querySelectorAll('[data-gdel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const g = state.guests.find((x) => x.id === btn.dataset.gdel);
+          if (!g) return;
+          if (!confirm(`¿Eliminar a "${g.name}"?`)) return;
+          state.guests = state.guests.filter((x) => x.id !== g.id);
+          saveState();
+          renderGuests();
+          showToast('Invitado eliminado');
+        });
+      });
+
       const emptyBtn = root.querySelector('#btnEmptyAddGuest');
       if (emptyBtn) emptyBtn.addEventListener('click', () => openGuestSheet(null));
     };
@@ -755,6 +767,7 @@
                 <button type="button" class="btn-sm ${g.confirmed ? 'soft-success' : 'soft-neutral'}" data-gtoggle="confirmed" data-id="${g.id}">${g.confirmed ? '✓ Confirmado' : 'Confirmar'}</button>
                 <a class="btn-sm soft-info" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 <button type="button" class="btn-sm soft-neutral" data-gedit="${g.id}" style="margin-left:auto;">Editar</button>
+                <button type="button" class="btn-sm soft-danger" data-gdel="${g.id}" aria-label="Eliminar invitado">Eliminar</button>
               </div>
             </article>
           `;
@@ -819,7 +832,7 @@
               <span>${escapeHtml(t.category)}</span>
             </div>
           </div>
-          ${!compact ? `<button type="button" class="btn-sm soft-neutral" data-tedit="${t.id}">Editar</button>` : ''}
+          ${!compact ? `<div style="display:flex; gap:6px; align-items:center;"><button type="button" class="btn-sm soft-neutral" data-tedit="${t.id}">Editar</button><button type="button" class="btn-sm soft-danger" data-tdel="${t.id}" aria-label="Eliminar tarea">Eliminar</button></div>` : ''}
         </div>
       </article>
     `;
@@ -899,6 +912,17 @@
     container.querySelectorAll('[data-tedit]').forEach((btn) => {
       btn.addEventListener('click', () => openTaskSheet(btn.dataset.tedit));
     });
+    container.querySelectorAll('[data-tdel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = state.tasks.find((x) => x.id === btn.dataset.tdel);
+        if (!t) return;
+        if (!confirm(`¿Eliminar la tarea "${t.title}"?`)) return;
+        state.tasks = state.tasks.filter((x) => x.id !== t.id);
+        saveState();
+        renderActiveView();
+        showToast('Tarea eliminada');
+      });
+    });
     const emptyBtn = container.querySelector('#btnEmptyAddTask');
     if (emptyBtn) emptyBtn.addEventListener('click', () => openTaskSheet(null));
   }
@@ -954,7 +978,10 @@
                     ${Number(item.estCost) > 0 ? `<span>${money(item.estCost)}</span>` : ''}
                   </div>
                 </div>
-                <button type="button" class="btn-sm soft-neutral" data-sedit="${item.id}">Editar</button>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button type="button" class="btn-sm soft-neutral" data-sedit="${item.id}">Editar</button>
+                  <button type="button" class="btn-sm soft-danger" data-sdel="${item.id}" aria-label="Eliminar artículo">Eliminar</button>
+                </div>
               </div>
             </article>
           `).join('')}
@@ -994,6 +1021,17 @@
       });
       container.querySelectorAll('[data-sedit]').forEach((btn) => {
         btn.addEventListener('click', () => openShoppingSheet(btn.dataset.sedit));
+      });
+      container.querySelectorAll('[data-sdel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = state.shopping.find((x) => x.id === btn.dataset.sdel);
+          if (!item) return;
+          if (!confirm(`¿Eliminar "${item.name}" de compras?`)) return;
+          state.shopping = state.shopping.filter((x) => x.id !== item.id);
+          saveState();
+          renderLogistics();
+          showToast('Artículo eliminado');
+        });
       });
       const emptyBtn = container.querySelector('#btnEmptyAddShop');
       if (emptyBtn) emptyBtn.addEventListener('click', () => openShoppingSheet(null));
@@ -1039,6 +1077,7 @@
                   ${digits ? `<a class="btn-sm soft-primary" href="tel:${digits}">Llamar</a>` : ''}
                   ${digits ? `<a class="btn-sm soft-info" href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
                   <button type="button" class="btn-sm soft-neutral" data-pedit="${p.id}" style="margin-left:auto;">Editar</button>
+                  <button type="button" class="btn-sm soft-danger" data-pdel="${p.id}" aria-label="Eliminar proveedor">Eliminar</button>
                 </div>
               </article>
             `;
@@ -1048,6 +1087,17 @@
 
       container.querySelectorAll('[data-pedit]').forEach((btn) => {
         btn.addEventListener('click', () => openProviderSheet(btn.dataset.pedit));
+      });
+      container.querySelectorAll('[data-pdel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = state.providers.find((x) => x.id === btn.dataset.pdel);
+          if (!p) return;
+          if (!confirm(`¿Eliminar al proveedor "${p.name}"?`)) return;
+          state.providers = state.providers.filter((x) => x.id !== p.id);
+          saveState();
+          renderLogistics();
+          showToast('Proveedor eliminado');
+        });
       });
       const emptyBtn = container.querySelector('#btnEmptyAddProv');
       if (emptyBtn) emptyBtn.addEventListener('click', () => openProviderSheet(null));
