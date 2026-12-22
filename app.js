@@ -5,15 +5,6 @@
 
   const STORAGE_KEY = 'pequefiesta_data_v1';
 
-  const BUDGET_CATEGORIES = [
-    'Salón y mobiliario',
-    'Comida y pastel',
-    'Piñata y dulces',
-    'Decoración',
-    'Animación',
-    'Otros'
-  ];
-
   const TASK_CATEGORIES = [
     'Invitados',
     'Salón',
@@ -66,7 +57,6 @@
         date: addDaysISO(21),
         time: '15:30 - 19:30',
         venue: 'Salón Jardín Fantasía',
-        budgetTotal: 15000,
         notes: 'Pedir al salón que abran 1 hora antes para montar la mesa de dulces y el arco de globos.'
       },
       guests: [
@@ -75,7 +65,8 @@
           name: 'Familia Ramírez López',
           adults: 2,
           kids: 2,
-          status: 'confirmed',
+          invited: true,
+          confirmed: true,
           group: 'Familia',
           table: 'Mesa 1',
           phone: '525512345678',
@@ -86,7 +77,8 @@
           name: 'Familia Hernández Cruz',
           adults: 2,
           kids: 1,
-          status: 'confirmed',
+          invited: true,
+          confirmed: true,
           group: 'Escuela',
           table: 'Mesa 2',
           phone: '525523456789',
@@ -97,7 +89,8 @@
           name: 'Abuelitos Martha y Luis',
           adults: 2,
           kids: 0,
-          status: 'confirmed',
+          invited: true,
+          confirmed: true,
           group: 'Familia',
           table: 'Mesa 1',
           phone: '525534567890',
@@ -108,7 +101,8 @@
           name: 'Familia Mendoza Díaz',
           adults: 2,
           kids: 2,
-          status: 'pending',
+          invited: true,
+          confirmed: false,
           group: 'Escuela',
           table: 'Mesa 2',
           phone: '525545678901',
@@ -119,7 +113,8 @@
           name: 'Tía Valeria y Mateo',
           adults: 1,
           kids: 1,
-          status: 'confirmed',
+          invited: true,
+          confirmed: true,
           group: 'Familia',
           table: 'Mesa 1',
           phone: '525556789012',
@@ -130,7 +125,8 @@
           name: 'Familia Torres Vega',
           adults: 2,
           kids: 1,
-          status: 'pending',
+          invited: false,
+          confirmed: false,
           group: 'Vecinos',
           table: 'Mesa 3',
           phone: '525567890123',
@@ -141,67 +137,12 @@
           name: 'Familia Castro Morales',
           adults: 1,
           kids: 1,
-          status: 'declined',
+          invited: false,
+          confirmed: false,
           group: 'Amigos',
           table: '',
           phone: '525578901234',
-          note: 'Salen de viaje ese fin de semana.'
-        }
-      ],
-      budget: [
-        {
-          id: uid(),
-          title: 'Renta de salón y mesas infantiles',
-          category: 'Salón y mobiliario',
-          estimated: 5500,
-          paid: 2000,
-          status: 'deposit',
-          provider: 'Salón Jardín Fantasía'
-        },
-        {
-          id: uid(),
-          title: 'Pastel temático (35 porciones)',
-          category: 'Comida y pastel',
-          estimated: 1650,
-          paid: 800,
-          status: 'deposit',
-          provider: 'Pastelería Dulce Nube'
-        },
-        {
-          id: uid(),
-          title: 'Taquiza o hot dogs y botanas',
-          category: 'Comida y pastel',
-          estimated: 2400,
-          paid: 0,
-          status: 'pending',
-          provider: ''
-        },
-        {
-          id: uid(),
-          title: 'Piñata de unicornio + dulces',
-          category: 'Piñata y dulces',
-          estimated: 1150,
-          paid: 1150,
-          status: 'paid',
-          provider: 'Piñatas El Sol'
-        },
-        {
-          id: uid(),
-          title: 'Arco de globos y mantel temático',
-          category: 'Decoración',
-          estimated: 1800,
-          paid: 500,
-          status: 'deposit',
-          provider: 'Globos y Sueños'
-        },
-        {
-          id: uid(),
-          title: 'Show de animación y pintacaritas (2 h)',
-          category: 'Animación',
-          estimated: 2100,
-          paid: 0,
-          status: 'pending',
-          provider: 'Chispitas Eventos'
+          note: ''
         }
       ],
       tasks: [
@@ -223,7 +164,7 @@
         },
         {
           id: uid(),
-          title: 'Enviar recordatorio de RSVP por WhatsApp',
+          title: 'Enviar recordatorio de invitación por WhatsApp',
           category: 'Invitados',
           dueDate: addDaysISO(3),
           priority: 'high',
@@ -321,6 +262,16 @@
     };
   }
 
+  function normalizeGuest(g) {
+    const confirmed = typeof g.confirmed === 'boolean' ? g.confirmed : g.status === 'confirmed';
+    const invited = typeof g.invited === 'boolean' ? g.invited : (confirmed || g.status === 'pending' ? true : false);
+    return {
+      ...g,
+      invited,
+      confirmed
+    };
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -329,8 +280,7 @@
       if (!parsed || typeof parsed !== 'object' || !parsed.party) return getDefaultState();
       return {
         party: { ...getDefaultState().party, ...parsed.party },
-        guests: Array.isArray(parsed.guests) ? parsed.guests : [],
-        budget: Array.isArray(parsed.budget) ? parsed.budget : [],
+        guests: Array.isArray(parsed.guests) ? parsed.guests.map(normalizeGuest) : [],
         tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
         shopping: Array.isArray(parsed.shopping) ? parsed.shopping : [],
         providers: Array.isArray(parsed.providers) ? parsed.providers : []
@@ -347,7 +297,6 @@
     activeTab: 'home',
     guestFilter: 'all',
     guestSearch: '',
-    budgetFilter: 'all',
     taskFilter: 'pending',
     logisticsTab: 'shopping',
     shoppingFilter: 'all'
@@ -448,18 +397,13 @@
 
   // Métricas globales reutilizables
   function getMetrics() {
-    const confirmedGuests = state.guests.filter((g) => g.status === 'confirmed');
-    const pendingGuests = state.guests.filter((g) => g.status === 'pending');
-    const declinedGuests = state.guests.filter((g) => g.status === 'declined');
+    const confirmedGuests = state.guests.filter((g) => g.confirmed);
+    const invitedGuests = state.guests.filter((g) => g.invited);
+    const notInvitedGuests = state.guests.filter((g) => !g.invited);
 
     const confAdults = confirmedGuests.reduce((s, g) => s + (Number(g.adults) || 0), 0);
     const confKids = confirmedGuests.reduce((s, g) => s + (Number(g.kids) || 0), 0);
     const confTotal = confAdults + confKids;
-
-    const totalEstimated = state.budget.reduce((s, b) => s + (Number(b.estimated) || 0), 0);
-    const totalPaid = state.budget.reduce((s, b) => s + (Number(b.paid) || 0), 0);
-    const budgetTotal = Number(state.party.budgetTotal) || 0;
-    const budgetRemaining = budgetTotal - totalEstimated;
 
     const tasksDone = state.tasks.filter((t) => t.done).length;
     const tasksTotal = state.tasks.length;
@@ -475,15 +419,11 @@
 
     return {
       confirmedFamilies: confirmedGuests.length,
-      pendingFamilies: pendingGuests.length,
-      declinedFamilies: declinedGuests.length,
+      invitedFamilies: invitedGuests.length,
+      notInvitedFamilies: notInvitedGuests.length,
       confAdults,
       confKids,
       confTotal,
-      totalEstimated,
-      totalPaid,
-      budgetTotal,
-      budgetRemaining,
       tasksDone,
       tasksTotal,
       tasksOverdue,
@@ -499,7 +439,6 @@
   const TAB_META = {
     home: { title: 'Pequefiesta', add: false },
     guests: { title: 'Invitados', add: true, label: 'Agregar invitado' },
-    budget: { title: 'Gastos', add: true, label: 'Agregar gasto' },
     tasks: { title: 'Tareas', add: true, label: 'Agregar tarea' },
     logistics: { title: 'Logística', add: true, label: 'Agregar registro' }
   };
@@ -534,7 +473,6 @@
     switch (ui.activeTab) {
       case 'home': renderHome(); break;
       case 'guests': renderGuests(); break;
-      case 'budget': renderBudget(); break;
       case 'tasks': renderTasks(); break;
       case 'logistics': renderLogistics(); break;
     }
@@ -553,8 +491,6 @@
       else { countNum = Math.abs(diff); countLabel = 'días pasaron'; }
     }
 
-    const budgetPct = m.budgetTotal > 0 ? Math.min(100, Math.round((m.totalEstimated / m.budgetTotal) * 100)) : 0;
-    const budgetBarCls = m.budgetRemaining < 0 ? 'danger' : budgetPct > 85 ? 'warning' : 'success';
     const taskPct = m.tasksTotal > 0 ? Math.round((m.tasksDone / m.tasksTotal) * 100) : 0;
 
     const upcomingTasks = state.tasks
@@ -569,17 +505,11 @@
           <span>Tienes <strong>${m.tasksOverdue} ${m.tasksOverdue === 1 ? 'tarea vencida' : 'tareas vencidas'}</strong> por revisar.</span>
           <button type="button" class="alert-link" data-nav="tasks" data-task-filter="overdue">Ver</button>
         </div>`;
-    } else if (m.budgetRemaining < 0) {
-      alertHtml = `
-        <div class="alert-banner danger">
-          <span>Te pasaste del presupuesto por <strong>${money(Math.abs(m.budgetRemaining))}</strong>.</span>
-          <button type="button" class="alert-link" data-nav="budget">Revisar</button>
-        </div>`;
-    } else if (m.pendingFamilies > 0) {
+    } else if (m.notInvitedFamilies > 0) {
       alertHtml = `
         <div class="alert-banner warning">
-          <span><strong>${m.pendingFamilies}</strong> ${m.pendingFamilies === 1 ? 'familia sin confirmar' : 'familias sin confirmar'} asistencia.</span>
-          <button type="button" class="alert-link" data-nav="guests" data-guest-filter="pending">Invitados</button>
+          <span>Falta enviar invitación a <strong>${m.notInvitedFamilies}</strong> ${m.notInvitedFamilies === 1 ? 'familia' : 'familias'}.</span>
+          <button type="button" class="alert-link" data-nav="guests" data-guest-filter="not_invited">Invitados</button>
         </div>`;
     } else if (m.tasksTotal > 0 && m.tasksDone === m.tasksTotal) {
       alertHtml = `
@@ -615,16 +545,15 @@
       ${alertHtml}
 
       <div class="kpi-grid">
-        <button type="button" class="kpi-card" data-nav="guests">
+        <button type="button" class="kpi-card" data-nav="guests" data-guest-filter="confirmed">
           <span class="kpi-label">Confirmados</span>
           <span class="kpi-value">${m.confTotal}</span>
           <span class="kpi-sub">${m.confKids} niños · ${m.confAdults} adultos</span>
         </button>
-        <button type="button" class="kpi-card" data-nav="budget">
-          <span class="kpi-label">Presupuesto</span>
-          <span class="kpi-value">${money(m.totalEstimated)}</span>
-          <span class="kpi-sub">${m.budgetRemaining >= 0 ? `Quedan ${money(m.budgetRemaining)}` : `Excede ${money(Math.abs(m.budgetRemaining))}`}</span>
-          <div class="progress-track"><div class="progress-fill ${budgetBarCls}" style="width:${budgetPct}%"></div></div>
+        <button type="button" class="kpi-card" data-nav="guests" data-guest-filter="invited">
+          <span class="kpi-label">Invitaciones</span>
+          <span class="kpi-value">${m.invitedFamilies}/${state.guests.length}</span>
+          <span class="kpi-sub">${m.notInvitedFamilies === 0 ? 'Todas enviadas' : `${m.notInvitedFamilies} por enviar`}</span>
         </button>
         <button type="button" class="kpi-card" data-nav="tasks">
           <span class="kpi-label">Tareas listas</span>
@@ -697,46 +626,29 @@
   // --- VISTA: INVITADOS ---
   function renderGuests() {
     const m = getMetrics();
-    const q = ui.guestSearch.trim().toLowerCase();
-
-    const filtered = state.guests.filter((g) => {
-      const okFilter = ui.guestFilter === 'all' || g.status === ui.guestFilter;
-      const okQuery = !q ||
-        g.name.toLowerCase().includes(q) ||
-        (g.group || '').toLowerCase().includes(q) ||
-        (g.table || '').toLowerCase().includes(q) ||
-        (g.note || '').toLowerCase().includes(q);
-      return okFilter && okQuery;
-    });
 
     // Resumen de mesas confirmadas
     const tablesMap = {};
-    state.guests.filter((g) => g.status === 'confirmed' && g.table).forEach((g) => {
+    state.guests.filter((g) => g.confirmed && g.table).forEach((g) => {
       const key = g.table.trim();
       tablesMap[key] = (tablesMap[key] || 0) + (Number(g.adults) || 0) + (Number(g.kids) || 0);
     });
     const tableEntries = Object.entries(tablesMap).sort((a, b) => a[0].localeCompare(b[0]));
 
-    const statusBadge = {
-      confirmed: '<span class="badge success">Confirmado</span>',
-      pending: '<span class="badge warning">Pendiente</span>',
-      declined: '<span class="badge danger">No asiste</span>'
-    };
-
     const container = document.getElementById('view-guests');
     container.innerHTML = `
       <div class="summary-strip">
         <div class="summary-pill">
-          <div class="summary-pill-num success">${m.confTotal}</div>
-          <div class="summary-pill-label">${m.confKids}N · ${m.confAdults}A conf.</div>
+          <div class="summary-pill-num info">${m.invitedFamilies}</div>
+          <div class="summary-pill-label">Inv. enviada</div>
         </div>
         <div class="summary-pill">
-          <div class="summary-pill-num warning">${m.pendingFamilies}</div>
-          <div class="summary-pill-label">Sin confirmar</div>
+          <div class="summary-pill-num success">${m.confirmedFamilies}</div>
+          <div class="summary-pill-label">Confirmados (${m.confTotal}p)</div>
         </div>
         <div class="summary-pill">
-          <div class="summary-pill-num danger">${m.declinedFamilies}</div>
-          <div class="summary-pill-label">No asisten</div>
+          <div class="summary-pill-num warning">${m.notInvitedFamilies}</div>
+          <div class="summary-pill-label">Sin enviar</div>
         </div>
       </div>
 
@@ -751,9 +663,9 @@
       <div class="chip-row">
         ${[
           ['all', `Todos (${state.guests.length})`],
-          ['confirmed', `Confirmados (${m.confirmedFamilies})`],
-          ['pending', `Pendientes (${m.pendingFamilies})`],
-          ['declined', `No asisten (${m.declinedFamilies})`]
+          ['invited', `Inv. enviada (${m.invitedFamilies})`],
+          ['not_invited', `Sin enviar (${m.notInvitedFamilies})`],
+          ['confirmed', `Confirmados (${m.confirmedFamilies})`]
         ].map(([val, label]) => `<button type="button" class="chip ${ui.guestFilter === val ? 'active' : ''}" data-gfilter="${val}">${label}</button>`).join('')}
       </div>
 
@@ -767,14 +679,17 @@
     `;
 
     const bindGuestCards = (root) => {
-      root.querySelectorAll('[data-gstatus]').forEach((btn) => {
+      root.querySelectorAll('[data-gtoggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const g = state.guests.find((x) => x.id === btn.dataset.id);
           if (!g) return;
-          g.status = btn.dataset.gstatus;
+          const field = btn.dataset.gtoggle;
+          g[field] = !g[field];
           saveState();
           renderGuests();
-          showToast('Confirmación actualizada');
+          showToast(field === 'invited'
+            ? (g.invited ? 'Invitación marcada como enviada' : 'Invitación marcada como pendiente')
+            : (g.confirmed ? 'Asistencia confirmada' : 'Confirmación quitada'));
         });
       });
 
@@ -790,7 +705,11 @@
       const listEl = container.querySelector('#guestListContainer');
       const query = ui.guestSearch.trim().toLowerCase();
       const rows = state.guests.filter((g) => {
-        const okFilter = ui.guestFilter === 'all' || g.status === ui.guestFilter;
+        const okFilter =
+          ui.guestFilter === 'all' ||
+          (ui.guestFilter === 'invited' && g.invited) ||
+          (ui.guestFilter === 'not_invited' && !g.invited) ||
+          (ui.guestFilter === 'confirmed' && g.confirmed);
         const okQuery = !query ||
           g.name.toLowerCase().includes(query) ||
           (g.group || '').toLowerCase().includes(query) ||
@@ -825,13 +744,15 @@
                     ${g.table ? `<span>${escapeHtml(g.table)}</span>` : ''}
                   </div>
                 </div>
-                ${statusBadge[g.status] || statusBadge.pending}
+                <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                  <span class="badge ${g.invited ? 'info' : 'neutral'}">${g.invited ? 'Inv. enviada' : 'Sin enviar'}</span>
+                  <span class="badge ${g.confirmed ? 'success' : 'warning'}">${g.confirmed ? 'Confirmado' : 'Sin confirmar'}</span>
+                </div>
               </div>
               ${g.note ? `<div class="item-note">${escapeHtml(g.note)}</div>` : ''}
               <div class="item-actions">
-                <button type="button" class="btn-sm ${g.status === 'confirmed' ? 'soft-success' : 'soft-neutral'}" data-gstatus="confirmed" data-id="${g.id}">Sí va</button>
-                <button type="button" class="btn-sm ${g.status === 'pending' ? 'soft-primary' : 'soft-neutral'}" data-gstatus="pending" data-id="${g.id}">Pendiente</button>
-                <button type="button" class="btn-sm ${g.status === 'declined' ? 'soft-danger' : 'soft-neutral'}" data-gstatus="declined" data-id="${g.id}">No va</button>
+                <button type="button" class="btn-sm ${g.invited ? 'soft-info' : 'soft-neutral'}" data-gtoggle="invited" data-id="${g.id}">${g.invited ? '✓ Inv. enviada' : 'Enviar inv.'}</button>
+                <button type="button" class="btn-sm ${g.confirmed ? 'soft-success' : 'soft-neutral'}" data-gtoggle="confirmed" data-id="${g.id}">${g.confirmed ? '✓ Confirmado' : 'Confirmar'}</button>
                 <a class="btn-sm soft-info" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 <button type="button" class="btn-sm soft-neutral" data-gedit="${g.id}" style="margin-left:auto;">Editar</button>
               </div>
@@ -851,7 +772,7 @@
     });
 
     container.querySelector('#btnCopyGuests').addEventListener('click', () => {
-      const conf = state.guests.filter((g) => g.status === 'confirmed');
+      const conf = state.guests.filter((g) => g.confirmed);
       const lines = [
         `Invitados confirmados — Cumple de ${state.party.childName} (${formatDateShort(state.party.date)})`,
         `Total: ${m.confTotal} personas (${m.confKids} niños, ${m.confAdults} adultos)`,
@@ -869,149 +790,6 @@
         renderGuests();
       });
     });
-
-  }
-
-  // --- VISTA: PRESUPUESTO / GASTOS ---
-  function renderBudget() {
-    const m = getMetrics();
-    const toPay = Math.max(0, m.totalEstimated - m.totalPaid);
-    const pct = m.budgetTotal > 0 ? Math.min(100, Math.round((m.totalEstimated / m.budgetTotal) * 100)) : 0;
-    const barCls = m.budgetRemaining < 0 ? 'danger' : pct > 85 ? 'warning' : 'success';
-
-    const byCat = {};
-    BUDGET_CATEGORIES.forEach((c) => { byCat[c] = 0; });
-    state.budget.forEach((b) => {
-      byCat[b.category] = (byCat[b.category] || 0) + (Number(b.estimated) || 0);
-    });
-    const maxCat = Math.max(1, ...Object.values(byCat));
-
-    const filtered = state.budget.filter((b) => {
-      if (ui.budgetFilter === 'all') return true;
-      return b.status === ui.budgetFilter;
-    });
-
-    const statusMap = {
-      paid: ['Pagado', 'success'],
-      deposit: ['Anticipo', 'warning'],
-      pending: ['Pendiente', 'neutral']
-    };
-
-    const container = document.getElementById('view-budget');
-    container.innerHTML = `
-      <div class="card">
-        <div class="item-row" style="align-items:flex-end;">
-          <div>
-            <div class="kpi-label">Presupuesto comprometido</div>
-            <div class="kpi-value" style="font-size:28px; margin-top:2px;">${money(m.totalEstimated)}</div>
-            <div class="kpi-sub">de ${money(m.budgetTotal)} asignado (${pct}%)</div>
-          </div>
-          <button type="button" class="btn-sm soft-primary" id="btnEditBudgetTotal">Ajustar tope</button>
-        </div>
-        <div class="progress-track" style="height:9px; margin-top:10px;">
-          <div class="progress-fill ${barCls}" style="width:${pct}%"></div>
-        </div>
-        <div class="summary-strip" style="margin-top:14px;">
-          <div class="summary-pill" style="background:var(--bg-card-subtle);">
-            <div class="summary-pill-num success" style="font-size:16px;">${money(m.totalPaid)}</div>
-            <div class="summary-pill-label">Ya pagado</div>
-          </div>
-          <div class="summary-pill" style="background:var(--bg-card-subtle);">
-            <div class="summary-pill-num warning" style="font-size:16px;">${money(toPay)}</div>
-            <div class="summary-pill-label">Por liquidar</div>
-          </div>
-          <div class="summary-pill" style="background:var(--bg-card-subtle);">
-            <div class="summary-pill-num ${m.budgetRemaining < 0 ? 'danger' : 'primary'}" style="font-size:16px;">${m.budgetRemaining < 0 ? '-' : ''}${money(Math.abs(m.budgetRemaining))}</div>
-            <div class="summary-pill-label">${m.budgetRemaining < 0 ? 'Excedido' : 'Disponible'}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card card-compact">
-        <div class="kpi-label" style="margin-bottom:8px;">Por categoría</div>
-        <div class="cat-breakdown">
-          ${BUDGET_CATEGORIES.filter((c) => byCat[c] > 0).map((cat) => `
-            <div class="cat-row">
-              <div class="cat-row-top">
-                <span class="cat-row-name">${escapeHtml(cat)}</span>
-                <span class="cat-row-val">${money(byCat[cat])}</span>
-              </div>
-              <div class="progress-track" style="height:6px;">
-                <div class="progress-fill" style="width:${Math.round((byCat[cat] / maxCat) * 100)}%"></div>
-              </div>
-            </div>
-          `).join('') || '<div style="font-size:13px; color:var(--text-muted);">Aún no hay gastos registrados.</div>'}
-        </div>
-      </div>
-
-      <div class="chip-row">
-        ${[
-          ['all', `Todos (${state.budget.length})`],
-          ['paid', 'Pagados'],
-          ['deposit', 'Con anticipo'],
-          ['pending', 'Pendientes']
-        ].map(([val, label]) => `<button type="button" class="chip ${ui.budgetFilter === val ? 'active' : ''}" data-bfilter="${val}">${label}</button>`).join('')}
-      </div>
-
-      <div class="item-list">
-        ${filtered.length === 0 ? `
-          <div class="empty-state">
-            <h3>Sin gastos en esta vista</h3>
-            <p>Registra el salón, pastel, piñata o dulces para llevar el control.</p>
-            <button type="button" class="btn-primary" style="padding:0 20px; height:40px; font-size:14px;" id="btnEmptyAddBudget">Agregar gasto</button>
-          </div>
-        ` : filtered.map((b) => {
-          const [sLabel, sCls] = statusMap[b.status] || statusMap.pending;
-          const rest = Math.max(0, (Number(b.estimated) || 0) - (Number(b.paid) || 0));
-          return `
-            <article class="item-card">
-              <div class="item-row">
-                <div class="item-main">
-                  <div class="item-title">${escapeHtml(b.title)}</div>
-                  <div class="item-meta">
-                    <span class="badge ${sCls}">${sLabel}</span>
-                    <span>${escapeHtml(b.category)}</span>
-                    ${b.provider ? `<span>${escapeHtml(b.provider)}</span>` : ''}
-                  </div>
-                </div>
-                <div class="amount-col">
-                  <div class="amount-main">${money(b.estimated)}</div>
-                  <div class="amount-sub">${b.status === 'paid' ? 'Liquidado' : `Pagado ${money(b.paid)}`}</div>
-                </div>
-              </div>
-              <div class="item-actions">
-                ${b.status !== 'paid' ? `<button type="button" class="btn-sm soft-success" data-bpay="${b.id}">Liquidar (${money(rest)})</button>` : ''}
-                <button type="button" class="btn-sm soft-neutral" data-bedit="${b.id}" style="margin-left:auto;">Editar</button>
-              </div>
-            </article>
-          `;
-        }).join('')}
-      </div>
-    `;
-
-    container.querySelector('#btnEditBudgetTotal').addEventListener('click', openPartySheet);
-    container.querySelectorAll('[data-bfilter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        ui.budgetFilter = btn.dataset.bfilter;
-        renderBudget();
-      });
-    });
-    container.querySelectorAll('[data-bpay]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const b = state.budget.find((x) => x.id === btn.dataset.bpay);
-        if (!b) return;
-        b.paid = Number(b.estimated) || 0;
-        b.status = 'paid';
-        saveState();
-        renderBudget();
-        showToast('Gasto marcado como pagado');
-      });
-    });
-    container.querySelectorAll('[data-bedit]').forEach((btn) => {
-      btn.addEventListener('click', () => openBudgetSheet(btn.dataset.bedit));
-    });
-    const emptyBtn = container.querySelector('#btnEmptyAddBudget');
-    if (emptyBtn) emptyBtn.addEventListener('click', () => openBudgetSheet(null));
   }
 
   // --- VISTA: TAREAS ---
@@ -1339,15 +1117,9 @@
             <input class="input" id="pfTime" placeholder="15:30 - 19:30" value="${escapeHtml(p.time)}" />
           </div>
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="pfVenue">Lugar / salón</label>
-            <input class="input" id="pfVenue" value="${escapeHtml(p.venue)}" />
-          </div>
-          <div class="field">
-            <label for="pfBudget">Presupuesto tope ($)</label>
-            <input class="input" id="pfBudget" type="number" min="0" step="100" value="${escapeHtml(p.budgetTotal)}" />
-          </div>
+        <div class="field">
+          <label for="pfVenue">Lugar / salón</label>
+          <input class="input" id="pfVenue" value="${escapeHtml(p.venue)}" />
         </div>
         <div class="field">
           <label for="pfNotes">Notas generales</label>
@@ -1387,7 +1159,6 @@
           date: root.querySelector('#pfDate').value,
           time: root.querySelector('#pfTime').value.trim(),
           venue: root.querySelector('#pfVenue').value.trim(),
-          budgetTotal: Number(root.querySelector('#pfBudget').value) || 0,
           notes: root.querySelector('#pfNotes').value.trim()
         };
         saveState();
@@ -1423,9 +1194,8 @@
       });
 
       root.querySelector('#btnClearAll').addEventListener('click', () => {
-        if (!confirm('¿Vaciar invitados, gastos, tareas, compras y proveedores para empezar desde cero?')) return;
+        if (!confirm('¿Vaciar invitados, tareas, compras y proveedores para empezar desde cero?')) return;
         state.guests = [];
-        state.budget = [];
         state.tasks = [];
         state.shopping = [];
         state.providers = [];
@@ -1441,7 +1211,7 @@
   // Formulario: Invitado
   function openGuestSheet(id) {
     const existing = id ? state.guests.find((g) => g.id === id) : null;
-    const g = existing || { name: '', adults: 2, kids: 1, status: 'pending', group: 'Familia', table: '', phone: '', note: '' };
+    const g = existing || { name: '', adults: 2, kids: 1, invited: false, confirmed: false, group: 'Familia', table: '', phone: '', note: '' };
     openSheet(existing ? 'Editar invitado' : 'Nuevo invitado', `
       <form id="guestForm" style="display:flex; flex-direction:column; gap:12px;">
         <div class="field">
@@ -1460,29 +1230,35 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="gfStatus">Confirmación (RSVP)</label>
-            <select class="select" id="gfStatus">
-              <option value="confirmed" ${g.status === 'confirmed' ? 'selected' : ''}>Confirmado</option>
-              <option value="pending" ${g.status === 'pending' ? 'selected' : ''}>Pendiente</option>
-              <option value="declined" ${g.status === 'declined' ? 'selected' : ''}>No asiste</option>
+            <label for="gfInvited">¿Invitación enviada?</label>
+            <select class="select" id="gfInvited">
+              <option value="no" ${!g.invited ? 'selected' : ''}>No</option>
+              <option value="yes" ${g.invited ? 'selected' : ''}>Sí</option>
             </select>
           </div>
+          <div class="field">
+            <label for="gfConfirmed">¿Confirmado?</label>
+            <select class="select" id="gfConfirmed">
+              <option value="no" ${!g.confirmed ? 'selected' : ''}>No</option>
+              <option value="yes" ${g.confirmed ? 'selected' : ''}>Sí</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
           <div class="field">
             <label for="gfGroup">Grupo</label>
             <select class="select" id="gfGroup">
               ${GUEST_GROUPS.map((gr) => `<option value="${gr}" ${g.group === gr ? 'selected' : ''}>${gr}</option>`).join('')}
             </select>
           </div>
-        </div>
-        <div class="field-row">
           <div class="field">
             <label for="gfTable">Mesa</label>
             <input class="input" id="gfTable" placeholder="Ej. Mesa 2" value="${escapeHtml(g.table)}" />
           </div>
-          <div class="field">
-            <label for="gfPhone">WhatsApp (con lada)</label>
-            <input class="input" id="gfPhone" type="tel" placeholder="5255..." value="${escapeHtml(g.phone)}" />
-          </div>
+        </div>
+        <div class="field">
+          <label for="gfPhone">WhatsApp (con lada)</label>
+          <input class="input" id="gfPhone" type="tel" placeholder="5255..." value="${escapeHtml(g.phone)}" />
         </div>
         <div class="field">
           <label for="gfNote">Alergias o nota</label>
@@ -1501,7 +1277,8 @@
           name: root.querySelector('#gfName').value.trim(),
           kids: Math.max(0, Number(root.querySelector('#gfKids').value) || 0),
           adults: Math.max(0, Number(root.querySelector('#gfAdults').value) || 0),
-          status: root.querySelector('#gfStatus').value,
+          invited: root.querySelector('#gfInvited').value === 'yes',
+          confirmed: root.querySelector('#gfConfirmed').value === 'yes',
           group: root.querySelector('#gfGroup').value,
           table: root.querySelector('#gfTable').value.trim(),
           phone: root.querySelector('#gfPhone').value.trim(),
@@ -1526,93 +1303,6 @@
           renderGuests();
           closeSheet();
           showToast('Invitado eliminado');
-        });
-      }
-    });
-  }
-
-  // Formulario: Gasto
-  function openBudgetSheet(id) {
-    const existing = id ? state.budget.find((b) => b.id === id) : null;
-    const b = existing || { title: '', category: BUDGET_CATEGORIES[0], estimated: '', paid: 0, status: 'pending', provider: '' };
-    openSheet(existing ? 'Editar gasto' : 'Nuevo gasto', `
-      <form id="budgetForm" style="display:flex; flex-direction:column; gap:12px;">
-        <div class="field">
-          <label for="bfTitle">Concepto</label>
-          <input class="input" id="bfTitle" required placeholder="Ej. Pastel, piñata, salón..." value="${escapeHtml(b.title)}" />
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="bfCat">Categoría</label>
-            <select class="select" id="bfCat">
-              ${BUDGET_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${b.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="field">
-            <label for="bfStatus">Estado</label>
-            <select class="select" id="bfStatus">
-              <option value="pending" ${b.status === 'pending' ? 'selected' : ''}>Pendiente</option>
-              <option value="deposit" ${b.status === 'deposit' ? 'selected' : ''}>Anticipo</option>
-              <option value="paid" ${b.status === 'paid' ? 'selected' : ''}>Pagado</option>
-            </select>
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="bfEst">Total estimado ($)</label>
-            <input class="input" id="bfEst" type="number" min="0" required value="${escapeHtml(b.estimated)}" />
-          </div>
-          <div class="field">
-            <label for="bfPaid">Monto pagado ($)</label>
-            <input class="input" id="bfPaid" type="number" min="0" value="${escapeHtml(b.paid)}" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="bfProv">Proveedor (opcional)</label>
-          <input class="input" id="bfProv" placeholder="Nombre del proveedor o tienda" value="${escapeHtml(b.provider)}" />
-        </div>
-        <div class="form-actions">
-          ${existing ? `<button type="button" class="btn-danger-outline" id="btnDelBudget">Eliminar</button>` : ''}
-          <button type="submit" class="btn-primary">${existing ? 'Guardar' : 'Agregar'}</button>
-        </div>
-      </form>
-    `, (root) => {
-      root.querySelector('#budgetForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const estimated = Math.max(0, Number(root.querySelector('#bfEst').value) || 0);
-        let paid = Math.max(0, Number(root.querySelector('#bfPaid').value) || 0);
-        const status = root.querySelector('#bfStatus').value;
-        if (status === 'paid') paid = estimated;
-        if (status === 'pending') paid = 0;
-
-        const data = {
-          id: existing ? existing.id : uid(),
-          title: root.querySelector('#bfTitle').value.trim(),
-          category: root.querySelector('#bfCat').value,
-          estimated,
-          paid,
-          status,
-          provider: root.querySelector('#bfProv').value.trim()
-        };
-        if (existing) {
-          const idx = state.budget.findIndex((x) => x.id === existing.id);
-          state.budget[idx] = data;
-        } else {
-          state.budget.unshift(data);
-        }
-        saveState();
-        renderBudget();
-        closeSheet();
-        showToast(existing ? 'Gasto actualizado' : 'Gasto agregado');
-      });
-      const del = root.querySelector('#btnDelBudget');
-      if (del) {
-        del.addEventListener('click', () => {
-          state.budget = state.budget.filter((x) => x.id !== existing.id);
-          saveState();
-          renderBudget();
-          closeSheet();
-          showToast('Gasto eliminado');
         });
       }
     });
@@ -1857,7 +1547,6 @@
 
   document.getElementById('btnPrimaryAdd').addEventListener('click', () => {
     if (ui.activeTab === 'guests') openGuestSheet(null);
-    else if (ui.activeTab === 'budget') openBudgetSheet(null);
     else if (ui.activeTab === 'tasks') openTaskSheet(null);
     else if (ui.activeTab === 'logistics') {
       if (ui.logisticsTab === 'shopping') openShoppingSheet(null);
@@ -1874,7 +1563,13 @@
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed.party || !Array.isArray(parsed.guests)) throw new Error('Formato inválido');
-        state = parsed;
+        state = {
+          party: { ...getDefaultState().party, ...parsed.party },
+          guests: parsed.guests.map(normalizeGuest),
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+          shopping: Array.isArray(parsed.shopping) ? parsed.shopping : [],
+          providers: Array.isArray(parsed.providers) ? parsed.providers : []
+        };
         saveState();
         updateHeader();
         renderActiveView();
